@@ -2,9 +2,9 @@
 
 This is a from-scratch tabular Q-learning grid-world project. The agent will learn to reach a target while avoiding enemies in a custom environment.
 
-This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, and small experiment helpers: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection, one-step Q-value updates, per-episode training summaries, and stationary-vs-moving target comparisons.
+This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, experiment helpers, and reproducible output artifacts: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection, one-step Q-value updates, per-episode training summaries, stationary-vs-moving target comparisons, CSV summaries, and learning-curve plots.
 
-Later phases will add plots and richer experiment reporting.
+Later phases will add richer experiment reporting.
 
 ## Environment
 
@@ -92,4 +92,22 @@ This project does not include experiment comparison scripts or plots yet.
 
 Experiment summaries include episode count, average reward, average steps, target reach rate, and enemy collision rate.
 
-This project does not include plots or notebooks yet.
+## Run Experiments
+
+Run the reproducible demo experiments from the repo root:
+
+```bash
+source .venv/bin/activate
+python scripts/run_experiments.py
+```
+
+The script writes generated artifacts to `outputs/`:
+
+- `experiment_summary.csv`: one row per experiment with aggregate reward, step, target-rate, enemy-collision-rate, and q-table-size metrics
+- `reward_curve.png`: rolling average total reward by episode
+- `target_rate_curve.png`: rolling target success rate by episode
+- `enemy_collision_rate_curve.png`: rolling enemy collision rate by episode
+
+The default artifact run compares `stationary_target` and `moving_target` with reproducible seeds.
+
+This project does not include notebooks yet.

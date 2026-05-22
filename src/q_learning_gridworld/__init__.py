@@ -8,6 +8,13 @@ from q_learning_gridworld.experiments import (
     run_experiment,
     summarize_results,
 )
+from q_learning_gridworld.plotting import (
+    plot_curves,
+    rolling_average,
+    rolling_rate,
+    summary_row,
+    write_summary_csv,
+)
 from q_learning_gridworld.training import TrainingEpisodeResult, train_agent
 
 __all__ = [
@@ -16,8 +23,13 @@ __all__ = [
     "GridWorldEnv",
     "QLearningAgent",
     "TrainingEpisodeResult",
+    "plot_curves",
+    "rolling_average",
+    "rolling_rate",
     "run_default_experiments",
     "run_experiment",
+    "summary_row",
     "summarize_results",
     "train_agent",
+    "write_summary_csv",
 ]
