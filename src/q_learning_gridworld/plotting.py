@@ -10,14 +10,21 @@ from q_learning_gridworld.experiments import ExperimentConfig, summarize_results
 from q_learning_gridworld.training import TrainingEpisodeResult
 
 
-def rolling_average(values: list[float], window: int = 50) -> list[float]:
-    """Return trailing rolling averages with a partial window at the start."""
+def rolling_average(
+    values: list[float],
+    window: int = 50,
+    drop_partial: bool = False,
+) -> list[float]:
+    """Return trailing rolling averages."""
 
     if window < 1:
         raise ValueError("window must be at least 1")
 
     averages = []
     for index in range(len(values)):
+        if drop_partial and index + 1 < window:
+            continue
+
         start = max(0, index - window + 1)
         window_values = values[start : index + 1]
         averages.append(sum(window_values) / len(window_values))
@@ -25,10 +32,18 @@ def rolling_average(values: list[float], window: int = 50) -> list[float]:
     return averages
 
 
-def rolling_rate(values: list[bool], window: int = 50) -> list[float]:
+def rolling_rate(
+    values: list[bool],
+    window: int = 50,
+    drop_partial: bool = False,
+) -> list[float]:
     """Return trailing rolling rates for boolean values."""
 
-    return rolling_average([1.0 if value else 0.0 for value in values], window=window)
+    return rolling_average(
+        [1.0 if value else 0.0 for value in values],
+        window=window,
+        drop_partial=drop_partial,
+    )
 
 
 def summary_row(
@@ -47,6 +62,7 @@ def summary_row(
         "average_steps": summary["average_steps"],
         "target_rate": summary["target_rate"],
         "enemy_collision_rate": summary["enemy_collision_rate"],
+        "final_epsilon": results[-1].epsilon_end,
         "q_table_size": q_table_size,
     }
 
@@ -73,6 +89,7 @@ def plot_curves(
     series_by_name: dict[str, list[float]],
     output_path: Path,
     ylabel: str,
+    start_episode: int = 1,
 ) -> None:
     """Plot episode-indexed curves for each experiment series."""
 
@@ -87,7 +104,7 @@ def plot_curves(
 
     plt.figure(figsize=(8, 5))
     for name, values in series_by_name.items():
-        episodes = list(range(1, len(values) + 1))
+        episodes = list(range(start_episode, start_episode + len(values)))
         plt.plot(episodes, values, label=name)
 
     plt.xlabel("Episode")

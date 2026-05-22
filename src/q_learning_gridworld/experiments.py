@@ -22,6 +22,8 @@ class ExperimentConfig:
     learning_rate: float = 0.1
     discount_factor: float = 0.95
     epsilon: float = 0.1
+    epsilon_decay: float | None = None
+    min_epsilon: float = 0.01
     seed: int | None = None
 
 
@@ -64,6 +66,8 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
         agent=agent,
         episodes=config.episodes,
         max_steps_per_episode=config.max_steps_per_episode,
+        epsilon_decay=config.epsilon_decay,
+        min_epsilon=config.min_epsilon,
     )
 
     return {
@@ -83,6 +87,9 @@ def run_default_experiments() -> list[dict[str, Any]]:
             moving_target=False,
             episodes=25,
             max_steps_per_episode=50,
+            epsilon=1.0,
+            epsilon_decay=0.995,
+            min_epsilon=0.05,
             seed=1,
         ),
         ExperimentConfig(
@@ -90,6 +97,9 @@ def run_default_experiments() -> list[dict[str, Any]]:
             moving_target=True,
             episodes=25,
             max_steps_per_episode=50,
+            epsilon=1.0,
+            epsilon_decay=0.995,
+            min_epsilon=0.05,
             seed=1,
         ),
     ]

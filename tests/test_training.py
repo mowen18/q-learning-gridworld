@@ -50,6 +50,7 @@ def test_each_result_has_episode_metrics():
     assert isinstance(result.steps, int)
     assert isinstance(result.reached_target, bool)
     assert isinstance(result.hit_enemy, bool)
+    assert isinstance(result.epsilon_end, float)
 
 
 def test_steps_never_exceed_max_steps_per_episode():
@@ -126,3 +127,47 @@ def test_invalid_episode_or_step_values_raise_value_error():
 
     with pytest.raises(ValueError):
         train_agent(env, agent, max_steps_per_episode=0)
+
+
+def test_epsilon_decays_after_training_episodes():
+    env = OneStepEnv(reward=TARGET_REWARD, done=True)
+    agent = QLearningAgent(actions=AGENT_ACTIONS.keys(), epsilon=1.0, seed=11)
+
+    results = train_agent(
+        env,
+        agent,
+        episodes=3,
+        max_steps_per_episode=10,
+        epsilon_decay=0.5,
+        min_epsilon=0.1,
+    )
+
+    assert [result.epsilon_end for result in results] == [0.5, 0.25, 0.125]
+    assert agent.epsilon == pytest.approx(0.125)
+
+
+def test_epsilon_does_not_go_below_min_epsilon():
+    env = OneStepEnv(reward=TARGET_REWARD, done=True)
+    agent = QLearningAgent(actions=AGENT_ACTIONS.keys(), epsilon=0.2, seed=12)
+
+    results = train_agent(
+        env,
+        agent,
+        episodes=3,
+        max_steps_per_episode=10,
+        epsilon_decay=0.5,
+        min_epsilon=0.1,
+    )
+
+    assert [result.epsilon_end for result in results] == [0.1, 0.1, 0.1]
+    assert agent.epsilon == pytest.approx(0.1)
+
+
+def test_epsilon_remains_unchanged_without_decay():
+    env = OneStepEnv(reward=TARGET_REWARD, done=True)
+    agent = QLearningAgent(actions=AGENT_ACTIONS.keys(), epsilon=0.7, seed=13)
+
+    results = train_agent(env, agent, episodes=2, max_steps_per_episode=10)
+
+    assert [result.epsilon_end for result in results] == [0.7, 0.7]
+    assert agent.epsilon == pytest.approx(0.7)

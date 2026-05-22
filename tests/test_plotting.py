@@ -15,9 +15,9 @@ from q_learning_gridworld.training import TrainingEpisodeResult
 
 def make_results():
     return [
-        TrainingEpisodeResult(1, 10.0, 1, True, False),
-        TrainingEpisodeResult(2, -5.0, 3, False, False),
-        TrainingEpisodeResult(3, -300.0, 1, False, True),
+        TrainingEpisodeResult(1, 10.0, 1, True, False, 0.8),
+        TrainingEpisodeResult(2, -5.0, 3, False, False, 0.6),
+        TrainingEpisodeResult(3, -300.0, 1, False, True, 0.4),
     ]
 
 
@@ -25,8 +25,22 @@ def test_rolling_average_uses_partial_window_at_start():
     assert rolling_average([1.0, 3.0, 5.0], window=2) == [1.0, 2.0, 4.0]
 
 
+def test_rolling_average_can_drop_partial_window():
+    assert rolling_average([1.0, 3.0, 5.0], window=2, drop_partial=True) == [
+        2.0,
+        4.0,
+    ]
+
+
 def test_rolling_rate_computes_boolean_rate():
     assert rolling_rate([True, False, True], window=2) == [1.0, 0.5, 0.5]
+
+
+def test_rolling_rate_can_drop_partial_window():
+    assert rolling_rate([True, False, True], window=2, drop_partial=True) == [
+        0.5,
+        0.5,
+    ]
 
 
 def test_rolling_helpers_validate_window():
@@ -42,6 +56,7 @@ def test_summary_row_contains_expected_fields():
     assert row["name"] == "stationary_target"
     assert row["moving_target"] is False
     assert row["episodes"] == 3
+    assert row["final_epsilon"] == 0.4
     assert row["q_table_size"] == 12
 
 
@@ -75,6 +90,15 @@ def test_plot_curves_creates_file(tmp_path):
     output_path = tmp_path / "curve.png"
 
     plot_curves({"stationary_target": [1.0, 2.0, 3.0]}, output_path, "Reward")
+
+    assert output_path.exists()
+    assert output_path.stat().st_size > 0
+
+
+def test_plot_curves_creates_epsilon_file(tmp_path):
+    output_path = tmp_path / "epsilon_curve.png"
+
+    plot_curves({"stationary_target": [1.0, 0.5, 0.25]}, output_path, "Epsilon")
 
     assert output_path.exists()
     assert output_path.stat().st_size > 0

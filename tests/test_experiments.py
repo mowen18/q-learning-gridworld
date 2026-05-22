@@ -17,6 +17,7 @@ def make_results():
             steps=3,
             reached_target=True,
             hit_enemy=False,
+            epsilon_end=0.1,
         ),
         TrainingEpisodeResult(
             episode=2,
@@ -24,6 +25,7 @@ def make_results():
             steps=1,
             reached_target=False,
             hit_enemy=True,
+            epsilon_end=0.1,
         ),
         TrainingEpisodeResult(
             episode=3,
@@ -31,6 +33,7 @@ def make_results():
             steps=5,
             reached_target=False,
             hit_enemy=False,
+            epsilon_end=0.1,
         ),
     ]
 
@@ -46,6 +49,8 @@ def test_experiment_config_has_sensible_defaults():
     assert config.learning_rate == 0.1
     assert config.discount_factor == 0.95
     assert config.epsilon == 0.1
+    assert config.epsilon_decay is None
+    assert config.min_epsilon == 0.01
     assert config.seed is None
 
 

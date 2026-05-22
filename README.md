@@ -1,8 +1,8 @@
 # q-learning-gridworld
 
-This is a from-scratch tabular Q-learning grid-world project. The agent will learn to reach a target while avoiding enemies in a custom environment.
+This is a from-scratch tabular Q-learning grid-world project. The agent learns from experience in a custom environment where it tries to reach a target while avoiding enemies.
 
-This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, experiment helpers, and reproducible output artifacts: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection, one-step Q-value updates, per-episode training summaries, stationary-vs-moving target comparisons, CSV summaries, and learning-curve plots.
+This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, experiment helpers, and reproducible output artifacts: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection with decay, one-step Q-value updates, per-episode training summaries, stationary-vs-moving target comparisons, CSV summaries, and learning-curve plots.
 
 Later phases will add richer experiment reporting.
 
@@ -67,6 +67,8 @@ The agent supports:
 - `choose_action(state)`: epsilon-greedy action selection
 - `update(state, action, reward, next_state, done)`: one tabular Q-learning update
 
+Epsilon-greedy exploration means the agent usually chooses the best known action, but with probability `epsilon` it explores a random valid action. This helps the q-table discover better paths instead of locking into the first behavior that looks useful.
+
 ## Training
 
 `train_agent(env, agent, episodes, max_steps_per_episode)` connects `GridWorldEnv` and `QLearningAgent`.
@@ -78,8 +80,15 @@ For each episode it resets the environment, chooses actions with the agent, step
 - steps taken
 - whether the target was reached
 - whether an enemy was hit
+- ending epsilon value
 
-This project does not include experiment comparison scripts or plots yet.
+Training can optionally decay exploration after each episode:
+
+```python
+agent.epsilon = max(min_epsilon, agent.epsilon * epsilon_decay)
+```
+
+The artifact script starts with high exploration and decays toward a floor, so early episodes explore broadly and later episodes exploit learned q-values more often.
 
 ## Experiments
 
@@ -92,6 +101,10 @@ This project does not include experiment comparison scripts or plots yet.
 
 Experiment summaries include episode count, average reward, average steps, target reach rate, and enemy collision rate.
 
+The stationary-target setup is the main learning baseline because the goal does not move while the agent learns. The moving-target setup is a harder stochastic variant because the target can move after the enemies on each step.
+
+The demo runs show modest learning improvement, especially in the stationary-target baseline. The stochastic enemy movement keeps the environment difficult, so the current agent should not be read as fully solving the grid-world.
+
 ## Run Experiments
 
 Run the reproducible demo experiments from the repo root:
@@ -103,10 +116,11 @@ python scripts/run_experiments.py
 
 The script writes generated artifacts to `outputs/`:
 
-- `experiment_summary.csv`: one row per experiment with aggregate reward, step, target-rate, enemy-collision-rate, and q-table-size metrics
-- `reward_curve.png`: rolling average total reward by episode
-- `target_rate_curve.png`: rolling target success rate by episode
-- `enemy_collision_rate_curve.png`: rolling enemy collision rate by episode
+- `experiment_summary.csv`: one row per experiment with aggregate reward, step, target-rate, enemy-collision-rate, final-epsilon, and q-table-size metrics
+- `reward_curve.png`: rolling average total reward by episode, starting after the rolling window is full
+- `target_rate_curve.png`: rolling target success rate by episode, starting after the rolling window is full
+- `enemy_collision_rate_curve.png`: rolling enemy collision rate by episode, starting after the rolling window is full
+- `epsilon_curve.png`: epsilon value by episode
 
 The default artifact run compares `stationary_target` and `moving_target` with reproducible seeds.
 

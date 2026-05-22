@@ -41,6 +41,8 @@ def run_config(
         agent=agent,
         episodes=config.episodes,
         max_steps_per_episode=config.max_steps_per_episode,
+        epsilon_decay=config.epsilon_decay,
+        min_epsilon=config.min_epsilon,
     )
     return results, len(agent.q_table)
 
@@ -49,16 +51,24 @@ def main() -> None:
     configs = [
         ExperimentConfig(
             name="stationary_target",
+            size=8,
             moving_target=False,
-            episodes=1000,
+            episodes=3000,
             max_steps_per_episode=100,
+            epsilon=1.0,
+            epsilon_decay=0.995,
+            min_epsilon=0.05,
             seed=101,
         ),
         ExperimentConfig(
             name="moving_target",
+            size=8,
             moving_target=True,
-            episodes=1000,
+            episodes=3000,
             max_steps_per_episode=100,
+            epsilon=1.0,
+            epsilon_decay=0.995,
+            min_epsilon=0.05,
             seed=202,
         ),
     ]
@@ -69,6 +79,7 @@ def main() -> None:
     reward_series = {}
     target_rate_series = {}
     enemy_collision_rate_series = {}
+    epsilon_series = {}
 
     for config in configs:
         results, q_table_size = run_config(config)
@@ -77,31 +88,43 @@ def main() -> None:
         reward_series[config.name] = rolling_average(
             [result.total_reward for result in results],
             window=ROLLING_WINDOW,
+            drop_partial=True,
         )
         target_rate_series[config.name] = rolling_rate(
             [result.reached_target for result in results],
             window=ROLLING_WINDOW,
+            drop_partial=True,
         )
         enemy_collision_rate_series[config.name] = rolling_rate(
             [result.hit_enemy for result in results],
             window=ROLLING_WINDOW,
+            drop_partial=True,
         )
+        epsilon_series[config.name] = [result.epsilon_end for result in results]
 
     write_summary_csv(summary_rows, OUTPUT_DIR / "experiment_summary.csv")
     plot_curves(
         reward_series,
         OUTPUT_DIR / "reward_curve.png",
         "Rolling Average Total Reward",
+        start_episode=ROLLING_WINDOW,
     )
     plot_curves(
         target_rate_series,
         OUTPUT_DIR / "target_rate_curve.png",
         "Rolling Target Success Rate",
+        start_episode=ROLLING_WINDOW,
     )
     plot_curves(
         enemy_collision_rate_series,
         OUTPUT_DIR / "enemy_collision_rate_curve.png",
         "Rolling Enemy Collision Rate",
+        start_episode=ROLLING_WINDOW,
+    )
+    plot_curves(
+        epsilon_series,
+        OUTPUT_DIR / "epsilon_curve.png",
+        "Epsilon",
     )
 
     print(f"Wrote experiment artifacts to {OUTPUT_DIR}")

@@ -17,6 +17,7 @@ class TrainingEpisodeResult:
     steps: int
     reached_target: bool
     hit_enemy: bool
+    epsilon_end: float
 
 
 def train_agent(
@@ -24,6 +25,8 @@ def train_agent(
     agent: QLearningAgent,
     episodes: int = 1000,
     max_steps_per_episode: int = 100,
+    epsilon_decay: float | None = None,
+    min_epsilon: float = 0.01,
 ) -> list[TrainingEpisodeResult]:
     """Train an agent in the environment and return per-episode summaries."""
 
@@ -32,6 +35,12 @@ def train_agent(
 
     if max_steps_per_episode < 1:
         raise ValueError("max_steps_per_episode must be at least 1")
+
+    if epsilon_decay is not None and epsilon_decay <= 0:
+        raise ValueError("epsilon_decay must be positive")
+
+    if min_epsilon < 0:
+        raise ValueError("min_epsilon must be non-negative")
 
     results = []
 
@@ -56,6 +65,9 @@ def train_agent(
                 hit_enemy = reward == ENEMY_REWARD
                 break
 
+        if epsilon_decay is not None:
+            agent.epsilon = max(min_epsilon, agent.epsilon * epsilon_decay)
+
         results.append(
             TrainingEpisodeResult(
                 episode=episode,
@@ -63,6 +75,7 @@ def train_agent(
                 steps=steps,
                 reached_target=reached_target,
                 hit_enemy=hit_enemy,
+                epsilon_end=agent.epsilon,
             )
         )
 
