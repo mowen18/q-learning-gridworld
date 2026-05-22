@@ -44,12 +44,23 @@ TARGET_REWARD = 30
 class GridWorldEnv:
     """Small grid-world environment with one agent, one target, and two enemies."""
 
-    def __init__(self, size: int = 7, moving_target: bool = False, seed: int | None = None):
+    def __init__(
+        self,
+        size: int = 7,
+        moving_target: bool = False,
+        seed: int | None = None,
+        normal_reward: float = NORMAL_REWARD,
+        enemy_reward: float = ENEMY_REWARD,
+        target_reward: float = TARGET_REWARD,
+    ):
         if size < 2:
             raise ValueError("size must be at least 2")
 
         self.size = size
         self.moving_target = moving_target
+        self.normal_reward = normal_reward
+        self.enemy_reward = enemy_reward
+        self.target_reward = target_reward
         self.rng = random.Random(seed)
 
         self.agent = GridEntity(0, 0)
@@ -67,7 +78,7 @@ class GridWorldEnv:
         self.enemy2 = GridEntity(*positions[3])
         return self.get_state()
 
-    def step(self, action: int) -> tuple[State, int, bool]:
+    def step(self, action: int) -> tuple[State, float, bool]:
         """Advance the environment one step."""
 
         if action not in AGENT_ACTIONS:
@@ -112,16 +123,16 @@ class GridWorldEnv:
     def _clamp(self, value: int) -> int:
         return max(0, min(self.size - 1, value))
 
-    def _reward_done(self) -> tuple[int, bool]:
+    def _reward_done(self) -> tuple[float, bool]:
         if self._same_position(self.agent, self.enemy1) or self._same_position(
             self.agent, self.enemy2
         ):
-            return ENEMY_REWARD, True
+            return self.enemy_reward, True
 
         if self._same_position(self.agent, self.target):
-            return TARGET_REWARD, True
+            return self.target_reward, True
 
-        return NORMAL_REWARD, False
+        return self.normal_reward, False
 
     @staticmethod
     def _same_position(first: GridEntity, second: GridEntity) -> bool:

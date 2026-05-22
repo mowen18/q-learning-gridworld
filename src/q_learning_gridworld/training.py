@@ -61,8 +61,10 @@ def train_agent(
             state = next_state
 
             if done:
-                reached_target = reward == TARGET_REWARD
-                hit_enemy = reward == ENEMY_REWARD
+                target_reward = getattr(env, "target_reward", TARGET_REWARD)
+                enemy_reward = getattr(env, "enemy_reward", ENEMY_REWARD)
+                reached_target = reward == target_reward
+                hit_enemy = reward == enemy_reward
                 break
 
         if epsilon_decay is not None:

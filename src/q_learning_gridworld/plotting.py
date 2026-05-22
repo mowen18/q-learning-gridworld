@@ -57,6 +57,9 @@ def summary_row(
     return {
         "name": config.name,
         "moving_target": config.moving_target,
+        "normal_reward": config.normal_reward,
+        "enemy_reward": config.enemy_reward,
+        "target_reward": config.target_reward,
         "episodes": summary["episodes"],
         "average_reward": summary["average_reward"],
         "average_steps": summary["average_steps"],

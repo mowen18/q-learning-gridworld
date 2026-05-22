@@ -57,6 +57,20 @@ def test_agent_reaching_target_gives_reward_and_done():
     assert done is True
 
 
+def test_agent_reaching_target_uses_custom_target_reward():
+    env = GridWorldEnv(seed=4, target_reward=75)
+    env.agent = GridEntity(1, 1)
+    env.target = GridEntity(1, 0)
+    env.enemy1 = GridEntity(6, 6)
+    env.enemy2 = GridEntity(5, 6)
+    env._random_cardinal_delta = lambda: (0, 0)
+
+    _, reward, done = env.step(0)
+
+    assert reward == 75
+    assert done is True
+
+
 def test_agent_colliding_with_enemy_gives_penalty_and_done():
     env = GridWorldEnv(seed=5)
     env.agent = GridEntity(1, 1)
@@ -71,6 +85,20 @@ def test_agent_colliding_with_enemy_gives_penalty_and_done():
     assert done is True
 
 
+def test_agent_colliding_with_enemy_uses_custom_enemy_reward():
+    env = GridWorldEnv(seed=5, enemy_reward=-125)
+    env.agent = GridEntity(1, 1)
+    env.target = GridEntity(6, 6)
+    env.enemy1 = GridEntity(1, 0)
+    env.enemy2 = GridEntity(5, 6)
+    env._random_cardinal_delta = lambda: (0, -1)
+
+    _, reward, done = env.step(0)
+
+    assert reward == -125
+    assert done is True
+
+
 def test_normal_non_terminal_move_gives_penalty_and_not_done():
     env = GridWorldEnv(seed=6)
     env.agent = GridEntity(3, 3)
@@ -81,6 +109,20 @@ def test_normal_non_terminal_move_gives_penalty_and_not_done():
     _, reward, done = env.step(0)
 
     assert reward == -1
+    assert done is False
+
+
+def test_normal_non_terminal_move_uses_custom_normal_reward():
+    env = GridWorldEnv(seed=6, normal_reward=-0.25)
+    env.agent = GridEntity(3, 3)
+    env.target = GridEntity(6, 6)
+    env.enemy1 = GridEntity(0, 0)
+    env.enemy2 = GridEntity(0, 6)
+    env._random_cardinal_delta = lambda: (0, 0)
+
+    _, reward, done = env.step(0)
+
+    assert reward == -0.25
     assert done is False
 
 

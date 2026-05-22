@@ -51,6 +51,9 @@ def test_experiment_config_has_sensible_defaults():
     assert config.epsilon == 0.1
     assert config.epsilon_decay is None
     assert config.min_epsilon == 0.01
+    assert config.normal_reward == -1
+    assert config.enemy_reward == -300
+    assert config.target_reward == 30
     assert config.seed is None
 
 
@@ -109,6 +112,41 @@ def test_run_experiment_is_reproducible_with_same_seed():
     )
 
     assert run_experiment(config) == run_experiment(config)
+
+
+def test_run_experiment_passes_reward_fields_into_environment(monkeypatch):
+    captured_kwargs = {}
+
+    class FakeEnv:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    def fake_train_agent(env, agent, **kwargs):
+        return [
+            TrainingEpisodeResult(
+                episode=1,
+                total_reward=50.0,
+                steps=1,
+                reached_target=True,
+                hit_enemy=False,
+                epsilon_end=agent.epsilon,
+            )
+        ]
+
+    monkeypatch.setattr("q_learning_gridworld.experiments.GridWorldEnv", FakeEnv)
+    monkeypatch.setattr("q_learning_gridworld.experiments.train_agent", fake_train_agent)
+    config = ExperimentConfig(
+        name="custom_rewards",
+        normal_reward=-0.1,
+        enemy_reward=-50,
+        target_reward=100,
+    )
+
+    run_experiment(config)
+
+    assert captured_kwargs["normal_reward"] == -0.1
+    assert captured_kwargs["enemy_reward"] == -50
+    assert captured_kwargs["target_reward"] == 100
 
 
 def test_run_default_experiments_returns_two_results():

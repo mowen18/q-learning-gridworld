@@ -24,6 +24,9 @@ class ExperimentConfig:
     epsilon: float = 0.1
     epsilon_decay: float | None = None
     min_epsilon: float = 0.01
+    normal_reward: float = -1
+    enemy_reward: float = -300
+    target_reward: float = 30
     seed: int | None = None
 
 
@@ -52,6 +55,9 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
         size=config.size,
         moving_target=config.moving_target,
         seed=config.seed,
+        normal_reward=config.normal_reward,
+        enemy_reward=config.enemy_reward,
+        target_reward=config.target_reward,
     )
     agent = QLearningAgent(
         actions=AGENT_ACTIONS.keys(),

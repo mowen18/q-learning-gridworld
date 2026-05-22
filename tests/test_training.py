@@ -11,9 +11,17 @@ from q_learning_gridworld.training import TrainingEpisodeResult, train_agent
 
 
 class OneStepEnv:
-    def __init__(self, reward, done=True):
+    def __init__(
+        self,
+        reward,
+        done=True,
+        target_reward=TARGET_REWARD,
+        enemy_reward=ENEMY_REWARD,
+    ):
         self.reward = reward
         self.done = done
+        self.target_reward = target_reward
+        self.enemy_reward = enemy_reward
         self.step_count = 0
 
     def reset(self):
@@ -93,6 +101,26 @@ def test_reached_target_is_true_for_target_reward():
 def test_hit_enemy_is_true_for_enemy_reward():
     env = OneStepEnv(reward=ENEMY_REWARD, done=True)
     agent = make_agent(seed=7)
+
+    result = train_agent(env, agent, episodes=1, max_steps_per_episode=10)[0]
+
+    assert result.hit_enemy is True
+    assert result.reached_target is False
+
+
+def test_reached_target_uses_custom_environment_target_reward():
+    env = OneStepEnv(reward=75, done=True, target_reward=75, enemy_reward=-125)
+    agent = make_agent(seed=14)
+
+    result = train_agent(env, agent, episodes=1, max_steps_per_episode=10)[0]
+
+    assert result.reached_target is True
+    assert result.hit_enemy is False
+
+
+def test_hit_enemy_uses_custom_environment_enemy_reward():
+    env = OneStepEnv(reward=-125, done=True, target_reward=75, enemy_reward=-125)
+    agent = make_agent(seed=15)
 
     result = train_agent(env, agent, episodes=1, max_steps_per_episode=10)[0]
 
