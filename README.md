@@ -2,9 +2,9 @@
 
 This is a from-scratch tabular Q-learning grid-world project. The agent will learn to reach a target while avoiding enemies in a custom environment.
 
-This phase implements the environment and a small tabular Q-learning agent: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection, and one-step Q-value updates.
+This phase implements the environment, a small tabular Q-learning agent, and a minimal training loop: grid entities, movement rules, rewards, terminal conditions, q-table access, epsilon-greedy action selection, one-step Q-value updates, and per-episode training summaries.
 
-Later phases will add the training loop, experiments, and plots.
+Later phases will add experiments and plots.
 
 ## Environment
 
@@ -67,4 +67,16 @@ The agent supports:
 - `choose_action(state)`: epsilon-greedy action selection
 - `update(state, action, reward, next_state, done)`: one tabular Q-learning update
 
-This project does not include a full training loop yet.
+## Training
+
+`train_agent(env, agent, episodes, max_steps_per_episode)` connects `GridWorldEnv` and `QLearningAgent`.
+
+For each episode it resets the environment, chooses actions with the agent, steps the environment, applies Q-learning updates, and records:
+
+- episode number
+- total reward
+- steps taken
+- whether the target was reached
+- whether an enemy was hit
+
+This project does not include experiment comparison scripts or plots yet.

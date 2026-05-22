@@ -1,0 +1,69 @@
+"""Training loop helpers for the grid-world project."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from q_learning_gridworld.agent import QLearningAgent
+from q_learning_gridworld.environment import ENEMY_REWARD, TARGET_REWARD, GridWorldEnv
+
+
+@dataclass
+class TrainingEpisodeResult:
+    """Summary metrics for one training episode."""
+
+    episode: int
+    total_reward: float
+    steps: int
+    reached_target: bool
+    hit_enemy: bool
+
+
+def train_agent(
+    env: GridWorldEnv,
+    agent: QLearningAgent,
+    episodes: int = 1000,
+    max_steps_per_episode: int = 100,
+) -> list[TrainingEpisodeResult]:
+    """Train an agent in the environment and return per-episode summaries."""
+
+    if episodes < 1:
+        raise ValueError("episodes must be at least 1")
+
+    if max_steps_per_episode < 1:
+        raise ValueError("max_steps_per_episode must be at least 1")
+
+    results = []
+
+    for episode in range(1, episodes + 1):
+        state = env.reset()
+        total_reward = 0.0
+        steps = 0
+        reached_target = False
+        hit_enemy = False
+
+        for _ in range(max_steps_per_episode):
+            action = agent.choose_action(state)
+            next_state, reward, done = env.step(action)
+            agent.update(state, action, reward, next_state, done)
+
+            total_reward += reward
+            steps += 1
+            state = next_state
+
+            if done:
+                reached_target = reward == TARGET_REWARD
+                hit_enemy = reward == ENEMY_REWARD
+                break
+
+        results.append(
+            TrainingEpisodeResult(
+                episode=episode,
+                total_reward=total_reward,
+                steps=steps,
+                reached_target=reached_target,
+                hit_enemy=hit_enemy,
+            )
+        )
+
+    return results
