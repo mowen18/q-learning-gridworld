@@ -1,0 +1,122 @@
+import pytest
+
+from q_learning_gridworld.experiments import (
+    ExperimentConfig,
+    run_default_experiments,
+    run_experiment,
+    summarize_results,
+)
+from q_learning_gridworld.training import TrainingEpisodeResult
+
+
+def make_results():
+    return [
+        TrainingEpisodeResult(
+            episode=1,
+            total_reward=30.0,
+            steps=3,
+            reached_target=True,
+            hit_enemy=False,
+        ),
+        TrainingEpisodeResult(
+            episode=2,
+            total_reward=-300.0,
+            steps=1,
+            reached_target=False,
+            hit_enemy=True,
+        ),
+        TrainingEpisodeResult(
+            episode=3,
+            total_reward=-5.0,
+            steps=5,
+            reached_target=False,
+            hit_enemy=False,
+        ),
+    ]
+
+
+def test_experiment_config_has_sensible_defaults():
+    config = ExperimentConfig(name="test")
+
+    assert config.name == "test"
+    assert config.size == 7
+    assert config.moving_target is False
+    assert config.episodes == 1000
+    assert config.max_steps_per_episode == 100
+    assert config.learning_rate == 0.1
+    assert config.discount_factor == 0.95
+    assert config.epsilon == 0.1
+    assert config.seed is None
+
+
+def test_summarize_results_returns_expected_keys():
+    summary = summarize_results(make_results())
+
+    assert set(summary) == {
+        "episodes",
+        "average_reward",
+        "average_steps",
+        "target_rate",
+        "enemy_collision_rate",
+    }
+
+
+def test_summarize_results_computes_target_rate():
+    summary = summarize_results(make_results())
+
+    assert summary["target_rate"] == pytest.approx(1 / 3)
+
+
+def test_summarize_results_computes_enemy_collision_rate():
+    summary = summarize_results(make_results())
+
+    assert summary["enemy_collision_rate"] == pytest.approx(1 / 3)
+
+
+def test_run_experiment_returns_summary_dict():
+    config = ExperimentConfig(
+        name="quick",
+        episodes=3,
+        max_steps_per_episode=5,
+        seed=2,
+    )
+
+    result = run_experiment(config)
+
+    assert result["name"] == "quick"
+    assert result["moving_target"] is False
+    assert set(result["summary"]) == {
+        "episodes",
+        "average_reward",
+        "average_steps",
+        "target_rate",
+        "enemy_collision_rate",
+    }
+    assert isinstance(result["q_table_size"], int)
+
+
+def test_run_experiment_is_reproducible_with_same_seed():
+    config = ExperimentConfig(
+        name="reproducible",
+        episodes=5,
+        max_steps_per_episode=8,
+        seed=3,
+    )
+
+    assert run_experiment(config) == run_experiment(config)
+
+
+def test_run_default_experiments_returns_two_results():
+    results = run_default_experiments()
+
+    assert len(results) == 2
+
+
+def test_default_experiments_include_stationary_and_moving_target_results():
+    results = run_default_experiments()
+
+    assert {result["moving_target"] for result in results} == {False, True}
+    assert {result["name"] for result in results} == {
+        "stationary_target",
+        "moving_target",
+    }
