@@ -7,6 +7,7 @@ from q_learning_gridworld.experiments import (
     summarize_results,
 )
 from q_learning_gridworld.training import TrainingEpisodeResult
+from scripts.run_experiments import curriculum_configs
 
 
 def make_results():
@@ -57,6 +58,10 @@ def test_experiment_config_has_sensible_defaults():
     assert config.enemy_reward == -300
     assert config.target_reward == 30
     assert config.seed is None
+    assert config.fixed_agent_position is None
+    assert config.fixed_target_position is None
+    assert config.fixed_enemy1_position is None
+    assert config.fixed_enemy2_position is None
 
 
 def test_summarize_results_returns_expected_keys():
@@ -196,6 +201,62 @@ def test_run_experiment_passes_enemy_difficulty_fields_into_environment(monkeypa
 
     assert captured_kwargs["enemy_count"] == 1
     assert captured_kwargs["moving_enemies"] is False
+
+
+def test_run_experiment_passes_fixed_positions_into_environment(monkeypatch):
+    captured_kwargs = {}
+
+    class FakeEnv:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    def fake_train_agent(env, agent, **kwargs):
+        return [
+            TrainingEpisodeResult(
+                episode=1,
+                total_reward=50.0,
+                steps=1,
+                reached_target=True,
+                hit_enemy=False,
+                epsilon_end=agent.epsilon,
+            )
+        ]
+
+    monkeypatch.setattr("q_learning_gridworld.experiments.GridWorldEnv", FakeEnv)
+    monkeypatch.setattr("q_learning_gridworld.experiments.train_agent", fake_train_agent)
+    config = ExperimentConfig(
+        name="fixed_positions",
+        fixed_agent_position=(0, 0),
+        fixed_target_position=(6, 6),
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
+    )
+
+    run_experiment(config)
+
+    assert captured_kwargs["fixed_agent_position"] == (0, 0)
+    assert captured_kwargs["fixed_target_position"] == (6, 6)
+    assert captured_kwargs["fixed_enemy1_position"] == (2, 2)
+    assert captured_kwargs["fixed_enemy2_position"] == (4, 4)
+
+
+def test_curriculum_configs_include_fixed_two_stationary_enemies_in_order():
+    configs = curriculum_configs()
+
+    assert [config.name for config in configs] == [
+        "target_only",
+        "fixed_two_stationary_enemies",
+        "one_stationary_enemy",
+        "two_stationary_enemies",
+        "two_moving_enemies",
+        "moving_target_and_enemies",
+    ]
+
+    fixed_config = configs[1]
+    assert fixed_config.enemy_count == 2
+    assert fixed_config.moving_enemies is False
+    assert fixed_config.fixed_enemy1_position == (2, 2)
+    assert fixed_config.fixed_enemy2_position == (4, 4)
 
 
 def test_run_default_experiments_returns_two_results():

@@ -10,6 +10,13 @@ from q_learning_gridworld.experiments import ExperimentConfig, summarize_results
 from q_learning_gridworld.training import TrainingEpisodeResult
 
 
+def _format_position(position: tuple[int, int] | None) -> str:
+    if position is None:
+        return ""
+
+    return str(position)
+
+
 def rolling_average(
     values: list[float],
     window: int = 50,
@@ -60,6 +67,10 @@ def summary_row(
         "moving_target": config.moving_target,
         "enemy_count": config.enemy_count,
         "moving_enemies": config.moving_enemies,
+        "fixed_agent_position": _format_position(config.fixed_agent_position),
+        "fixed_target_position": _format_position(config.fixed_target_position),
+        "fixed_enemy1_position": _format_position(config.fixed_enemy1_position),
+        "fixed_enemy2_position": _format_position(config.fixed_enemy2_position),
         "normal_reward": config.normal_reward,
         "enemy_reward": config.enemy_reward,
         "target_reward": config.target_reward,

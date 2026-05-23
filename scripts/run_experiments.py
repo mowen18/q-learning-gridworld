@@ -37,6 +37,10 @@ def run_config(
         normal_reward=config.normal_reward,
         enemy_reward=config.enemy_reward,
         target_reward=config.target_reward,
+        fixed_agent_position=config.fixed_agent_position,
+        fixed_target_position=config.fixed_target_position,
+        fixed_enemy1_position=config.fixed_enemy1_position,
+        fixed_enemy2_position=config.fixed_enemy2_position,
     )
     agent = QLearningAgent(
         actions=AGENT_ACTIONS.keys(),
@@ -62,8 +66,8 @@ def run_config(
     return results, evaluation_results, len(agent.q_table)
 
 
-def main() -> None:
-    configs = [
+def curriculum_configs() -> list[ExperimentConfig]:
+    return [
         ExperimentConfig(
             name="target_only",
             size=7,
@@ -79,6 +83,24 @@ def main() -> None:
             enemy_reward=-300,
             target_reward=30,
             seed=101,
+        ),
+        ExperimentConfig(
+            name="fixed_two_stationary_enemies",
+            size=7,
+            moving_target=False,
+            enemy_count=2,
+            moving_enemies=False,
+            fixed_enemy1_position=(2, 2),
+            fixed_enemy2_position=(4, 4),
+            episodes=5000,
+            max_steps_per_episode=100,
+            epsilon=1.0,
+            epsilon_decay=0.997,
+            min_epsilon=0.05,
+            normal_reward=-1,
+            enemy_reward=-300,
+            target_reward=30,
+            seed=151,
         ),
         ExperimentConfig(
             name="one_stationary_enemy",
@@ -145,6 +167,10 @@ def main() -> None:
             seed=505,
         ),
     ]
+
+
+def main() -> None:
+    configs = curriculum_configs()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -155,6 +155,89 @@ def test_enemy_count_two_uses_both_enemies():
     assert state[2] == (0, 2)
 
 
+def test_environment_accepts_valid_fixed_positions():
+    env = GridWorldEnv(
+        size=7,
+        fixed_agent_position=(0, 0),
+        fixed_target_position=(6, 6),
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
+        seed=26,
+    )
+
+    env.reset()
+
+    assert (env.agent.x, env.agent.y) == (0, 0)
+    assert (env.target.x, env.target.y) == (6, 6)
+    assert (env.enemy1.x, env.enemy1.y) == (2, 2)
+    assert (env.enemy2.x, env.enemy2.y) == (4, 4)
+
+
+def test_reset_uses_fixed_enemy_positions_when_provided():
+    env = GridWorldEnv(
+        size=7,
+        enemy_count=2,
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
+        seed=27,
+    )
+
+    env.reset()
+
+    assert (env.enemy1.x, env.enemy1.y) == (2, 2)
+    assert (env.enemy2.x, env.enemy2.y) == (4, 4)
+
+
+def test_fixed_stationary_enemies_remain_fixed_across_resets():
+    env = GridWorldEnv(
+        size=7,
+        enemy_count=2,
+        moving_enemies=False,
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
+        seed=28,
+    )
+
+    for _ in range(5):
+        env.reset()
+        assert (env.enemy1.x, env.enemy1.y) == (2, 2)
+        assert (env.enemy2.x, env.enemy2.y) == (4, 4)
+
+
+def test_random_positions_avoid_fixed_active_positions_when_possible():
+    env = GridWorldEnv(
+        size=7,
+        enemy_count=2,
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
+        seed=29,
+    )
+
+    for _ in range(10):
+        env.reset()
+        active_positions = {
+            (env.agent.x, env.agent.y),
+            (env.target.x, env.target.y),
+            (env.enemy1.x, env.enemy1.y),
+            (env.enemy2.x, env.enemy2.y),
+        }
+        assert len(active_positions) == 4
+
+
+def test_invalid_fixed_positions_raise_value_error():
+    with pytest.raises(ValueError):
+        GridWorldEnv(size=7, fixed_agent_position=(-1, 0))
+
+    with pytest.raises(ValueError):
+        GridWorldEnv(size=7, fixed_target_position=(0, 7))
+
+    with pytest.raises(ValueError):
+        GridWorldEnv(size=7, fixed_enemy1_position=(7, 0))
+
+    with pytest.raises(ValueError):
+        GridWorldEnv(size=7, fixed_enemy2_position=(0, -1))
+
+
 def test_normal_non_terminal_move_gives_penalty_and_not_done():
     env = GridWorldEnv(seed=6)
     env.agent = GridEntity(3, 3)

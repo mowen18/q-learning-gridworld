@@ -2,7 +2,7 @@
 
 A small educational reinforcement learning project with from-scratch tabular Q-learning in a custom grid-world.
 
-The agent learns to reach a target on a square grid. The easiest curriculum variant has only a stationary target. Harder variants add stationary enemies, moving enemies, and a moving target. The goal is not to claim a solved benchmark; it is to show a clear, inspectable Q-learning implementation and a simple experiment loop that finds a learnable baseline.
+The agent learns to reach a target on a square grid. The easiest curriculum variant has only a stationary target. Harder variants add fixed obstacles, randomized stationary enemies, moving enemies, and a moving target. The goal is not to claim a solved benchmark; it is to show a clear, inspectable Q-learning implementation and a simple experiment loop that finds learnable baselines.
 
 ## What This Project Demonstrates
 
@@ -35,6 +35,8 @@ Enemy difficulty is configurable:
 - `moving_enemies=True`: active enemies move randomly using cardinal actions
 
 Inactive enemies cannot cause collisions.
+
+Stationary enemies do not move during an episode, but their starting positions are randomized on each reset unless fixed positions are provided. The curriculum includes one fixed-obstacle variant where two stationary enemies stay at `(2, 2)` and `(4, 4)` across episodes.
 
 ## State Representation
 
@@ -99,19 +101,20 @@ The experiment script starts with `epsilon=1.0` and decays exploration toward `m
 
 ## Curriculum Experiments
 
-`scripts/run_experiments.py` runs five variants with the same reward setup:
+`scripts/run_experiments.py` runs six variants with the same reward setup:
 
 1. `target_only`: stationary target, no enemies
-2. `one_stationary_enemy`: stationary target, one stationary enemy
-3. `two_stationary_enemies`: stationary target, two stationary enemies
-4. `two_moving_enemies`: stationary target, two moving enemies
-5. `moving_target_and_enemies`: moving target, two moving enemies
+2. `fixed_two_stationary_enemies`: stationary target, two fixed stationary enemies
+3. `one_stationary_enemy`: stationary target, one randomized stationary enemy
+4. `two_stationary_enemies`: stationary target, two randomized stationary enemies
+5. `two_moving_enemies`: stationary target, two moving enemies
+6. `moving_target_and_enemies`: moving target, two moving enemies
 
-`target_only` is the easiest learnable baseline. The enemy and moving-target variants are intentionally harder and more stochastic, so their curves remain noisier.
+`target_only` is the easiest learnable baseline. `fixed_two_stationary_enemies` tests obstacle avoidance in a stable layout and should be easier to learn than randomized obstacle layouts. The randomized enemy and moving-target variants are intentionally harder and more stochastic, so their curves remain noisier.
 
 ## Results
 
-The `target_only` baseline shows clear learning in the current reproducible run. Its rolling reward improved from about `-9.98` in the first full rolling window to about `27.36` in the final rolling window. Its rolling target reach rate reached `1.00`, and greedy evaluation reached the target in `100%` of episodes.
+The `target_only` baseline shows clear learning in the current reproducible run. Its rolling reward improved from about `-34.30` in the first full rolling window to about `27.16` in the final rolling window. Its rolling target reach rate reached `1.00`, and greedy evaluation reached the target in `100%` of episodes.
 
 ![Target-only reward curve](images/target_only_reward_curve.png)
 
@@ -127,11 +130,14 @@ Greedy evaluation summary from the current artifact run:
 
 | Experiment | Target Rate | Enemy Collision Rate | Average Steps | Average Reward |
 | --- | ---: | ---: | ---: | ---: |
-| `target_only` | 1.00 | 0.00 | 3.51 | 27.49 |
-| `one_stationary_enemy` | 0.85 | 0.03 | 21.56 | -4.18 |
-| `two_stationary_enemies` | 0.37 | 0.61 | 24.37 | -195.29 |
-| `two_moving_enemies` | 0.27 | 0.68 | 23.03 | -217.98 |
-| `moving_target_and_enemies` | 0.31 | 0.67 | 27.15 | -217.87 |
+| `target_only` | 1.00 | 0.00 | 3.25 | 27.75 |
+| `fixed_two_stationary_enemies` | 0.92 | 0.00 | 11.93 | 16.59 |
+| `one_stationary_enemy` | 0.86 | 0.04 | 21.75 | -7.05 |
+| `two_stationary_enemies` | 0.30 | 0.63 | 30.21 | -209.28 |
+| `two_moving_enemies` | 0.31 | 0.68 | 22.71 | -216.42 |
+| `moving_target_and_enemies` | 0.29 | 0.69 | 23.70 | -221.02 |
+
+In this run, `fixed_two_stationary_enemies` shows a much clearer obstacle-avoidance learning curve than the randomized `two_stationary_enemies` variant: its rolling target rate rises from about `0.28` to `0.98`, while randomized two-enemy training remains around `0.34` at the end.
 
 The tracked CSV version is available at [images/evaluation_summary.csv](images/evaluation_summary.csv).
 
@@ -169,5 +175,5 @@ outputs/
 
 - This is a small educational reinforcement learning project, not an advanced RL system.
 - The agent uses tabular Q-learning, so it is intended for small discrete state spaces.
-- Harder stochastic variants remain noisy with this simple setup.
+- Randomized obstacle layouts and moving stochastic variants remain noisy with this simple setup.
 - The project does not include neural networks, OpenCV visualization, notebooks, or production deployment code.

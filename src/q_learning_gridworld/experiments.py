@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from q_learning_gridworld.agent import QLearningAgent
-from q_learning_gridworld.environment import AGENT_ACTIONS, GridWorldEnv
+from q_learning_gridworld.environment import AGENT_ACTIONS, GridWorldEnv, Position
 from q_learning_gridworld.training import TrainingEpisodeResult, train_agent
 
 
@@ -30,6 +30,10 @@ class ExperimentConfig:
     enemy_reward: float = -300
     target_reward: float = 30
     seed: int | None = None
+    fixed_agent_position: Position | None = None
+    fixed_target_position: Position | None = None
+    fixed_enemy1_position: Position | None = None
+    fixed_enemy2_position: Position | None = None
 
 
 def summarize_results(results: list[TrainingEpisodeResult]) -> dict[str, float | int]:
@@ -62,6 +66,10 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
         normal_reward=config.normal_reward,
         enemy_reward=config.enemy_reward,
         target_reward=config.target_reward,
+        fixed_agent_position=config.fixed_agent_position,
+        fixed_target_position=config.fixed_target_position,
+        fixed_enemy1_position=config.fixed_enemy1_position,
+        fixed_enemy2_position=config.fixed_enemy2_position,
     )
     agent = QLearningAgent(
         actions=AGENT_ACTIONS.keys(),

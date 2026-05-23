@@ -56,6 +56,10 @@ class GridWorldEnv:
         normal_reward: float = NORMAL_REWARD,
         enemy_reward: float = ENEMY_REWARD,
         target_reward: float = TARGET_REWARD,
+        fixed_agent_position: Position | None = None,
+        fixed_target_position: Position | None = None,
+        fixed_enemy1_position: Position | None = None,
+        fixed_enemy2_position: Position | None = None,
     ):
         if size < 2:
             raise ValueError("size must be at least 2")
@@ -70,6 +74,22 @@ class GridWorldEnv:
         self.normal_reward = normal_reward
         self.enemy_reward = enemy_reward
         self.target_reward = target_reward
+        self.fixed_agent_position = self._validate_fixed_position(
+            fixed_agent_position,
+            "fixed_agent_position",
+        )
+        self.fixed_target_position = self._validate_fixed_position(
+            fixed_target_position,
+            "fixed_target_position",
+        )
+        self.fixed_enemy1_position = self._validate_fixed_position(
+            fixed_enemy1_position,
+            "fixed_enemy1_position",
+        )
+        self.fixed_enemy2_position = self._validate_fixed_position(
+            fixed_enemy2_position,
+            "fixed_enemy2_position",
+        )
         self.rng = random.Random(seed)
 
         self.agent = GridEntity(0, 0)
@@ -80,11 +100,35 @@ class GridWorldEnv:
     def reset(self) -> State:
         """Place entities at random valid positions and return the initial state."""
 
-        positions = self._starting_positions(4)
-        self.agent = GridEntity(*positions[0])
-        self.target = GridEntity(*positions[1])
-        self.enemy1 = GridEntity(*positions[2])
-        self.enemy2 = GridEntity(*positions[3])
+        occupied = self._fixed_active_positions()
+        self.agent = GridEntity(
+            *self._starting_position(
+                self.fixed_agent_position,
+                occupied,
+                avoid_occupied=True,
+            )
+        )
+        self.target = GridEntity(
+            *self._starting_position(
+                self.fixed_target_position,
+                occupied,
+                avoid_occupied=True,
+            )
+        )
+        self.enemy1 = GridEntity(
+            *self._starting_position(
+                self.fixed_enemy1_position,
+                occupied,
+                avoid_occupied=self.enemy_count >= 1,
+            )
+        )
+        self.enemy2 = GridEntity(
+            *self._starting_position(
+                self.fixed_enemy2_position,
+                occupied,
+                avoid_occupied=self.enemy_count >= 2,
+            )
+        )
         return self.get_state()
 
     def step(self, action: int) -> tuple[State, float, bool]:
@@ -121,6 +165,55 @@ class GridWorldEnv:
             return self.rng.sample(all_positions, count)
 
         return [self.rng.choice(all_positions) for _ in range(count)]
+
+    def _starting_position(
+        self,
+        fixed_position: Position | None,
+        occupied: set[Position],
+        avoid_occupied: bool,
+    ) -> Position:
+        if fixed_position is not None:
+            if avoid_occupied:
+                occupied.add(fixed_position)
+            return fixed_position
+
+        all_positions = [(x, y) for x in range(self.size) for y in range(self.size)]
+        available_positions = [
+            position for position in all_positions if position not in occupied
+        ]
+        if avoid_occupied and available_positions:
+            position = self.rng.choice(available_positions)
+            occupied.add(position)
+            return position
+
+        return self.rng.choice(all_positions)
+
+    def _fixed_active_positions(self) -> set[Position]:
+        positions = {
+            position
+            for position in (
+                self.fixed_agent_position,
+                self.fixed_target_position,
+                self.fixed_enemy1_position if self.enemy_count >= 1 else None,
+                self.fixed_enemy2_position if self.enemy_count >= 2 else None,
+            )
+            if position is not None
+        }
+        return positions
+
+    def _validate_fixed_position(
+        self,
+        position: Position | None,
+        name: str,
+    ) -> Position | None:
+        if position is None:
+            return None
+
+        x, y = position
+        if not (0 <= x < self.size and 0 <= y < self.size):
+            raise ValueError(f"{name} must be within grid bounds")
+
+        return position
 
     def _random_cardinal_delta(self) -> Position:
         action = self.rng.choice(tuple(CARDINAL_ACTIONS))

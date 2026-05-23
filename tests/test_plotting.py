@@ -55,6 +55,8 @@ def test_summary_row_contains_expected_fields():
         moving_target=True,
         enemy_count=1,
         moving_enemies=False,
+        fixed_enemy1_position=(2, 2),
+        fixed_enemy2_position=(4, 4),
         normal_reward=-0.1,
         enemy_reward=-50,
         target_reward=100,
@@ -68,6 +70,10 @@ def test_summary_row_contains_expected_fields():
     assert row["moving_target"] is True
     assert row["enemy_count"] == 1
     assert row["moving_enemies"] is False
+    assert row["fixed_agent_position"] == ""
+    assert row["fixed_target_position"] == ""
+    assert row["fixed_enemy1_position"] == "(2, 2)"
+    assert row["fixed_enemy2_position"] == "(4, 4)"
     assert row["normal_reward"] == -0.1
     assert row["enemy_reward"] == -50
     assert row["target_reward"] == 100
