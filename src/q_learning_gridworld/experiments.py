@@ -17,6 +17,8 @@ class ExperimentConfig:
     name: str
     size: int = 7
     moving_target: bool = False
+    enemy_count: int = 2
+    moving_enemies: bool = True
     episodes: int = 1000
     max_steps_per_episode: int = 100
     learning_rate: float = 0.1
@@ -54,6 +56,8 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
     env = GridWorldEnv(
         size=config.size,
         moving_target=config.moving_target,
+        enemy_count=config.enemy_count,
+        moving_enemies=config.moving_enemies,
         seed=config.seed,
         normal_reward=config.normal_reward,
         enemy_reward=config.enemy_reward,
@@ -78,7 +82,10 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
 
     return {
         "name": config.name,
+        "size": config.size,
         "moving_target": config.moving_target,
+        "enemy_count": config.enemy_count,
+        "moving_enemies": config.moving_enemies,
         "summary": summarize_results(results),
         "q_table_size": len(agent.q_table),
     }

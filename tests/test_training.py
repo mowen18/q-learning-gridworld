@@ -1,4 +1,5 @@
 import pytest
+from copy import deepcopy
 
 from q_learning_gridworld.agent import QLearningAgent
 from q_learning_gridworld.environment import (
@@ -7,7 +8,11 @@ from q_learning_gridworld.environment import (
     TARGET_REWARD,
     GridWorldEnv,
 )
-from q_learning_gridworld.training import TrainingEpisodeResult, train_agent
+from q_learning_gridworld.training import (
+    TrainingEpisodeResult,
+    evaluate_agent,
+    train_agent,
+)
 
 
 class OneStepEnv:
@@ -198,4 +203,34 @@ def test_epsilon_remains_unchanged_without_decay():
     results = train_agent(env, agent, episodes=2, max_steps_per_episode=10)
 
     assert [result.epsilon_end for result in results] == [0.7, 0.7]
+    assert agent.epsilon == pytest.approx(0.7)
+
+
+def test_evaluate_agent_does_not_update_q_table():
+    env = OneStepEnv(reward=TARGET_REWARD, done=True)
+    agent = make_agent(seed=16)
+    agent.set_q_value(((0, 0), (1, 1), (2, 2)), 0, 1.25)
+    original_q_table = deepcopy(agent.q_table)
+
+    evaluate_agent(env, agent, episodes=3, max_steps_per_episode=5)
+
+    assert agent.q_table == original_q_table
+
+
+def test_evaluate_agent_temporarily_uses_zero_epsilon_and_restores_original():
+    env = OneStepEnv(reward=TARGET_REWARD, done=True)
+    agent = QLearningAgent(actions=AGENT_ACTIONS.keys(), epsilon=0.7, seed=17)
+    epsilons_seen = []
+    original_choose_action = agent.choose_action
+
+    def record_epsilon(state):
+        epsilons_seen.append(agent.epsilon)
+        return original_choose_action(state)
+
+    agent.choose_action = record_epsilon
+
+    results = evaluate_agent(env, agent, episodes=2, max_steps_per_episode=5)
+
+    assert epsilons_seen == [0.0, 0.0]
+    assert [result.epsilon_end for result in results] == [0.0, 0.0]
     assert agent.epsilon == pytest.approx(0.7)

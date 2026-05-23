@@ -44,6 +44,8 @@ def test_experiment_config_has_sensible_defaults():
     assert config.name == "test"
     assert config.size == 7
     assert config.moving_target is False
+    assert config.enemy_count == 2
+    assert config.moving_enemies is True
     assert config.episodes == 1000
     assert config.max_steps_per_episode == 100
     assert config.learning_rate == 0.1
@@ -92,7 +94,10 @@ def test_run_experiment_returns_summary_dict():
     result = run_experiment(config)
 
     assert result["name"] == "quick"
+    assert result["size"] == 7
     assert result["moving_target"] is False
+    assert result["enemy_count"] == 2
+    assert result["moving_enemies"] is True
     assert set(result["summary"]) == {
         "episodes",
         "average_reward",
@@ -147,6 +152,50 @@ def test_run_experiment_passes_reward_fields_into_environment(monkeypatch):
     assert captured_kwargs["normal_reward"] == -0.1
     assert captured_kwargs["enemy_reward"] == -50
     assert captured_kwargs["target_reward"] == 100
+
+
+def test_experiment_config_stores_enemy_difficulty_fields():
+    config = ExperimentConfig(
+        name="difficulty",
+        enemy_count=1,
+        moving_enemies=False,
+    )
+
+    assert config.enemy_count == 1
+    assert config.moving_enemies is False
+
+
+def test_run_experiment_passes_enemy_difficulty_fields_into_environment(monkeypatch):
+    captured_kwargs = {}
+
+    class FakeEnv:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    def fake_train_agent(env, agent, **kwargs):
+        return [
+            TrainingEpisodeResult(
+                episode=1,
+                total_reward=50.0,
+                steps=1,
+                reached_target=True,
+                hit_enemy=False,
+                epsilon_end=agent.epsilon,
+            )
+        ]
+
+    monkeypatch.setattr("q_learning_gridworld.experiments.GridWorldEnv", FakeEnv)
+    monkeypatch.setattr("q_learning_gridworld.experiments.train_agent", fake_train_agent)
+    config = ExperimentConfig(
+        name="custom_difficulty",
+        enemy_count=1,
+        moving_enemies=False,
+    )
+
+    run_experiment(config)
+
+    assert captured_kwargs["enemy_count"] == 1
+    assert captured_kwargs["moving_enemies"] is False
 
 
 def test_run_default_experiments_returns_two_results():

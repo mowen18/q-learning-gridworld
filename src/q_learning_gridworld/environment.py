@@ -8,6 +8,8 @@ import random
 
 Position = tuple[int, int]
 State = tuple[Position, Position, Position]
+INACTIVE_ENEMY_OFFSET = (999, 999)
+VALID_ENEMY_COUNTS = {0, 1, 2}
 
 
 @dataclass
@@ -42,12 +44,14 @@ TARGET_REWARD = 30
 
 
 class GridWorldEnv:
-    """Small grid-world environment with one agent, one target, and two enemies."""
+    """Small grid-world environment with one agent, one target, and optional enemies."""
 
     def __init__(
         self,
         size: int = 7,
         moving_target: bool = False,
+        enemy_count: int = 2,
+        moving_enemies: bool = True,
         seed: int | None = None,
         normal_reward: float = NORMAL_REWARD,
         enemy_reward: float = ENEMY_REWARD,
@@ -56,8 +60,13 @@ class GridWorldEnv:
         if size < 2:
             raise ValueError("size must be at least 2")
 
+        if enemy_count not in VALID_ENEMY_COUNTS:
+            raise ValueError("enemy_count must be 0, 1, or 2")
+
         self.size = size
         self.moving_target = moving_target
+        self.enemy_count = enemy_count
+        self.moving_enemies = moving_enemies
         self.normal_reward = normal_reward
         self.enemy_reward = enemy_reward
         self.target_reward = target_reward
@@ -85,8 +94,10 @@ class GridWorldEnv:
             raise ValueError(f"invalid action: {action}")
 
         self._move_entity(self.agent, AGENT_ACTIONS[action])
-        self._move_entity(self.enemy1, self._random_cardinal_delta())
-        self._move_entity(self.enemy2, self._random_cardinal_delta())
+
+        if self.moving_enemies:
+            for enemy in self._active_enemies():
+                self._move_entity(enemy, self._random_cardinal_delta())
 
         if self.moving_target:
             self._move_entity(self.target, self._random_cardinal_delta())
@@ -99,8 +110,8 @@ class GridWorldEnv:
 
         return (
             (self.agent.x - self.target.x, self.agent.y - self.target.y),
-            (self.agent.x - self.enemy1.x, self.agent.y - self.enemy1.y),
-            (self.agent.x - self.enemy2.x, self.agent.y - self.enemy2.y),
+            self._enemy_offset(self.enemy1, active=self.enemy_count >= 1),
+            self._enemy_offset(self.enemy2, active=self.enemy_count >= 2),
         )
 
     def _starting_positions(self, count: int) -> list[Position]:
@@ -120,12 +131,25 @@ class GridWorldEnv:
         entity.x = self._clamp(entity.x + dx)
         entity.y = self._clamp(entity.y + dy)
 
+    def _active_enemies(self) -> list[GridEntity]:
+        if self.enemy_count == 0:
+            return []
+        if self.enemy_count == 1:
+            return [self.enemy1]
+        return [self.enemy1, self.enemy2]
+
+    def _enemy_offset(self, enemy: GridEntity, active: bool) -> Position:
+        if not active:
+            return INACTIVE_ENEMY_OFFSET
+
+        return (self.agent.x - enemy.x, self.agent.y - enemy.y)
+
     def _clamp(self, value: int) -> int:
         return max(0, min(self.size - 1, value))
 
     def _reward_done(self) -> tuple[float, bool]:
-        if self._same_position(self.agent, self.enemy1) or self._same_position(
-            self.agent, self.enemy2
+        if any(
+            self._same_position(self.agent, enemy) for enemy in self._active_enemies()
         ):
             return self.enemy_reward, True
 

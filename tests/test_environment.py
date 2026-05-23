@@ -1,6 +1,10 @@
 import pytest
 
-from q_learning_gridworld.environment import GridEntity, GridWorldEnv
+from q_learning_gridworld.environment import (
+    INACTIVE_ENEMY_OFFSET,
+    GridEntity,
+    GridWorldEnv,
+)
 
 
 def test_grid_entity_stores_coordinates():
@@ -99,6 +103,58 @@ def test_agent_colliding_with_enemy_uses_custom_enemy_reward():
     assert done is True
 
 
+def test_enemy_count_zero_marks_both_enemy_offsets_inactive():
+    env = GridWorldEnv(enemy_count=0, seed=20)
+    env.agent = GridEntity(3, 3)
+    env.target = GridEntity(4, 4)
+    env.enemy1 = GridEntity(3, 3)
+    env.enemy2 = GridEntity(2, 2)
+
+    state = env.get_state()
+
+    assert state[1] == INACTIVE_ENEMY_OFFSET
+    assert state[2] == INACTIVE_ENEMY_OFFSET
+
+
+def test_enemy_count_zero_prevents_enemy_collisions():
+    env = GridWorldEnv(enemy_count=0, moving_enemies=False, seed=21)
+    env.agent = GridEntity(1, 1)
+    env.target = GridEntity(6, 6)
+    env.enemy1 = GridEntity(1, 0)
+    env.enemy2 = GridEntity(1, 0)
+
+    _, reward, done = env.step(0)
+
+    assert reward == -1
+    assert done is False
+
+
+def test_enemy_count_one_uses_enemy1_and_marks_enemy2_inactive():
+    env = GridWorldEnv(enemy_count=1, seed=22)
+    env.agent = GridEntity(3, 3)
+    env.target = GridEntity(4, 4)
+    env.enemy1 = GridEntity(1, 3)
+    env.enemy2 = GridEntity(2, 3)
+
+    state = env.get_state()
+
+    assert state[1] == (2, 0)
+    assert state[2] == INACTIVE_ENEMY_OFFSET
+
+
+def test_enemy_count_two_uses_both_enemies():
+    env = GridWorldEnv(enemy_count=2, seed=23)
+    env.agent = GridEntity(3, 3)
+    env.target = GridEntity(4, 4)
+    env.enemy1 = GridEntity(1, 3)
+    env.enemy2 = GridEntity(3, 1)
+
+    state = env.get_state()
+
+    assert state[1] == (2, 0)
+    assert state[2] == (0, 2)
+
+
 def test_normal_non_terminal_move_gives_penalty_and_not_done():
     env = GridWorldEnv(seed=6)
     env.agent = GridEntity(3, 3)
@@ -152,6 +208,44 @@ def test_moving_target_uses_cardinal_movement():
     dx = abs(env.target.x - target_position[0])
     dy = abs(env.target.y - target_position[1])
     assert (dx, dy) in {(1, 0), (0, 1)}
+
+
+def test_stationary_enemies_do_not_move_during_step():
+    env = GridWorldEnv(enemy_count=2, moving_enemies=False, seed=24)
+    env.agent = GridEntity(6, 6)
+    env.target = GridEntity(0, 0)
+    env.enemy1 = GridEntity(2, 2)
+    env.enemy2 = GridEntity(3, 3)
+    env._random_cardinal_delta = lambda: (1, 0)
+    enemy_positions = ((env.enemy1.x, env.enemy1.y), (env.enemy2.x, env.enemy2.y))
+
+    env.step(0)
+
+    assert ((env.enemy1.x, env.enemy1.y), (env.enemy2.x, env.enemy2.y)) == (
+        enemy_positions
+    )
+
+
+def test_moving_enemies_use_cardinal_movement():
+    env = GridWorldEnv(enemy_count=2, moving_enemies=True, seed=25)
+    env.agent = GridEntity(6, 6)
+    env.target = GridEntity(0, 0)
+    env.enemy1 = GridEntity(2, 2)
+    env.enemy2 = GridEntity(3, 3)
+    env._random_cardinal_delta = lambda: (1, 0)
+
+    env.step(0)
+
+    assert (env.enemy1.x, env.enemy1.y) == (3, 2)
+    assert (env.enemy2.x, env.enemy2.y) == (4, 3)
+
+
+def test_invalid_enemy_count_raises_value_error():
+    with pytest.raises(ValueError):
+        GridWorldEnv(enemy_count=-1)
+
+    with pytest.raises(ValueError):
+        GridWorldEnv(enemy_count=3)
 
 
 def test_invalid_actions_raise_value_error():

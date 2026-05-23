@@ -2,22 +2,30 @@
 
 This is a from-scratch tabular Q-learning grid-world project. The agent learns from experience in a custom environment where it tries to reach a target while avoiding enemies.
 
-This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, experiment helpers, and reproducible output artifacts: grid entities, movement rules, configurable rewards, terminal conditions, q-table access, epsilon-greedy action selection with decay, one-step Q-value updates, per-episode training summaries, reward-sensitivity comparisons, CSV summaries, and learning-curve plots.
+This phase implements the environment, a small tabular Q-learning agent, a minimal training loop, experiment helpers, and reproducible output artifacts: grid entities, movement rules, configurable rewards, configurable enemy difficulty, terminal conditions, q-table access, epsilon-greedy action selection with decay, one-step Q-value updates, per-episode training summaries, curriculum comparisons, CSV summaries, and learning-curve plots.
 
 Later phases will add richer experiment reporting.
 
 ## Environment
 
-The environment is a square `size x size` grid with one agent, one target, and two enemies. Entities start at random valid positions when `reset()` is called.
+The environment is a square `size x size` grid with one agent, one target, and up to two active enemies. Entities start at random valid positions when `reset()` is called.
 
 Each `step(action)` follows this order:
 
 1. The agent moves first.
-2. Enemy 1 and enemy 2 move next.
+2. Active enemies move next when `moving_enemies=True`.
 3. The target moves only when `moving_target=True`.
 4. Reward and `done` are evaluated after all movement.
 
 All movement is clamped to the grid bounds.
+
+`enemy_count` controls which enemies are active:
+
+- `0`: no active enemies
+- `1`: only enemy 1 is active
+- `2`: enemy 1 and enemy 2 are active
+
+When `moving_enemies=False`, active enemies stay stationary. Inactive enemies cannot cause collisions.
 
 ## State
 
@@ -30,6 +38,8 @@ The state is represented as relative positions from the agent:
     (agent.x - enemy2.x, agent.y - enemy2.y),
 )
 ```
+
+The state shape stays the same for all curriculum variants. Inactive enemy offsets use the sentinel `(999, 999)`, which is impossible in the real grid.
 
 ## Actions
 
@@ -104,20 +114,28 @@ agent.epsilon = max(min_epsilon, agent.epsilon * epsilon_decay)
 
 The artifact script starts with high exploration and decays toward a floor, so early episodes explore broadly and later episodes exploit learned q-values more often.
 
+`evaluate_agent(env, agent, episodes, max_steps_per_episode)` runs the learned greedy policy separately with `epsilon=0.0`, without updating the q-table, then restores the agent's original epsilon. This helps separate noisy exploratory training curves from learned-policy performance.
+
 ## Experiments
 
-`ExperimentConfig` defines one reproducible experiment, including reward values. `run_experiment(config)` creates a grid-world environment, creates a Q-learning agent, trains it, and returns summary metrics plus the final q-table size.
+`ExperimentConfig` defines one reproducible experiment, including reward values and enemy difficulty. `run_experiment(config)` creates a grid-world environment, creates a Q-learning agent, trains it, and returns summary metrics plus the final q-table size.
 
 `run_default_experiments()` runs two quick comparisons:
 
 - `stationary_target`
 - `moving_target`
 
-Experiment summaries include episode count, average reward, average steps, target reach rate, and enemy collision rate.
+Experiment summaries include environment size, target movement, enemy count, enemy movement, reward settings, episode count, average reward, average steps, target reach rate, enemy collision rate, final epsilon, and q-table size.
 
-The stationary-target setup is the main learning baseline because the goal does not move while the agent learns. The moving-target setup remains available as a harder stochastic variant because the target can move after the enemies on each step.
+The artifact script now runs a simple curriculum with one fixed reward setup:
 
-The artifact script currently focuses on reward sensitivity in the stationary-target baseline. The goal is to see how reward design affects the learning curves before changing the environment structure. The stochastic enemy movement keeps the environment difficult, so the current agent should not be read as fully solving the grid-world.
+1. `target_only`
+2. `one_stationary_enemy`
+3. `two_stationary_enemies`
+4. `two_moving_enemies`
+5. `moving_target_and_enemies`
+
+`target_only` is intended as the easiest learnable baseline: the target is stationary and no enemies are active. Stationary enemies add collision risk without stochastic enemy motion. Moving enemies and the moving target are harder stochastic variants, so the current agent should not be read as solving every environment.
 
 ## Run Experiments
 
@@ -128,14 +146,19 @@ source .venv/bin/activate
 python scripts/run_experiments.py
 ```
 
-The script runs several reward schemes with the same environment structure and writes generated artifacts to `outputs/`:
+The script runs the curriculum with the same fixed reward settings for every variant:
 
-- `experiment_summary.csv`: one row per experiment with reward settings, aggregate reward, step, target-rate, enemy-collision-rate, final-epsilon, and q-table-size metrics
+- Normal move: `-1`
+- Agent reaches target: `30`
+- Agent collides with an active enemy: `-300`
+
+It writes generated artifacts to `outputs/`:
+
+- `experiment_summary.csv`: one row per training experiment with environment settings, reward settings, aggregate reward, step, target-rate, enemy-collision-rate, final-epsilon, and q-table-size metrics
+- `evaluation_summary.csv`: one row per greedy-policy evaluation run after training
 - `reward_curve.png`: rolling average total reward by episode, starting after the rolling window is full
 - `target_rate_curve.png`: rolling target success rate by episode, starting after the rolling window is full
 - `enemy_collision_rate_curve.png`: rolling enemy collision rate by episode, starting after the rolling window is full
 - `epsilon_curve.png`: epsilon value by episode
-
-The default artifact run compares baseline rewards, less harsh enemy penalties, more balanced target/enemy rewards, target-heavy rewards, and a low step-cost variant with reproducible seeds.
 
 This project does not include notebooks yet.

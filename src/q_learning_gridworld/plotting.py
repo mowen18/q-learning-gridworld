@@ -56,7 +56,10 @@ def summary_row(
     summary = summarize_results(results)
     return {
         "name": config.name,
+        "size": config.size,
         "moving_target": config.moving_target,
+        "enemy_count": config.enemy_count,
+        "moving_enemies": config.moving_enemies,
         "normal_reward": config.normal_reward,
         "enemy_reward": config.enemy_reward,
         "target_reward": config.target_reward,

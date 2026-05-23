@@ -51,6 +51,10 @@ def test_rolling_helpers_validate_window():
 def test_summary_row_contains_expected_fields():
     config = ExperimentConfig(
         name="stationary_target",
+        size=9,
+        moving_target=True,
+        enemy_count=1,
+        moving_enemies=False,
         normal_reward=-0.1,
         enemy_reward=-50,
         target_reward=100,
@@ -60,7 +64,10 @@ def test_summary_row_contains_expected_fields():
     row = summary_row(config, make_results(), q_table_size=12)
 
     assert row["name"] == "stationary_target"
-    assert row["moving_target"] is False
+    assert row["size"] == 9
+    assert row["moving_target"] is True
+    assert row["enemy_count"] == 1
+    assert row["moving_enemies"] is False
     assert row["normal_reward"] == -0.1
     assert row["enemy_reward"] == -50
     assert row["target_reward"] == 100

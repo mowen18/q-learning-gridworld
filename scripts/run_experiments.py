@@ -14,7 +14,11 @@ from q_learning_gridworld.plotting import (
     summary_row,
     write_summary_csv,
 )
-from q_learning_gridworld.training import TrainingEpisodeResult, train_agent
+from q_learning_gridworld.training import (
+    TrainingEpisodeResult,
+    evaluate_agent,
+    train_agent,
+)
 
 
 OUTPUT_DIR = Path("outputs")
@@ -23,11 +27,16 @@ ROLLING_WINDOW = 50
 
 def run_config(
     config: ExperimentConfig,
-) -> tuple[list[TrainingEpisodeResult], int]:
+) -> tuple[list[TrainingEpisodeResult], list[TrainingEpisodeResult], int]:
     env = GridWorldEnv(
         size=config.size,
         moving_target=config.moving_target,
+        enemy_count=config.enemy_count,
+        moving_enemies=config.moving_enemies,
         seed=config.seed,
+        normal_reward=config.normal_reward,
+        enemy_reward=config.enemy_reward,
+        target_reward=config.target_reward,
     )
     agent = QLearningAgent(
         actions=AGENT_ACTIONS.keys(),
@@ -44,19 +53,27 @@ def run_config(
         epsilon_decay=config.epsilon_decay,
         min_epsilon=config.min_epsilon,
     )
-    return results, len(agent.q_table)
+    evaluation_results = evaluate_agent(
+        env=env,
+        agent=agent,
+        episodes=100,
+        max_steps_per_episode=config.max_steps_per_episode,
+    )
+    return results, evaluation_results, len(agent.q_table)
 
 
 def main() -> None:
     configs = [
         ExperimentConfig(
-            name="baseline_rewards",
-            size=8,
+            name="target_only",
+            size=7,
             moving_target=False,
-            episodes=3000,
+            enemy_count=0,
+            moving_enemies=False,
+            episodes=5000,
             max_steps_per_episode=100,
             epsilon=1.0,
-            epsilon_decay=0.995,
+            epsilon_decay=0.997,
             min_epsilon=0.05,
             normal_reward=-1,
             enemy_reward=-300,
@@ -64,59 +81,67 @@ def main() -> None:
             seed=101,
         ),
         ExperimentConfig(
-            name="less_harsh_enemy_penalty",
-            size=8,
+            name="one_stationary_enemy",
+            size=7,
             moving_target=False,
-            episodes=3000,
+            enemy_count=1,
+            moving_enemies=False,
+            episodes=5000,
             max_steps_per_episode=100,
             epsilon=1.0,
-            epsilon_decay=0.995,
+            epsilon_decay=0.997,
             min_epsilon=0.05,
             normal_reward=-1,
-            enemy_reward=-100,
+            enemy_reward=-300,
             target_reward=30,
             seed=202,
         ),
         ExperimentConfig(
-            name="balanced_rewards",
-            size=8,
+            name="two_stationary_enemies",
+            size=7,
             moving_target=False,
-            episodes=3000,
+            enemy_count=2,
+            moving_enemies=False,
+            episodes=5000,
             max_steps_per_episode=100,
             epsilon=1.0,
-            epsilon_decay=0.995,
+            epsilon_decay=0.997,
             min_epsilon=0.05,
             normal_reward=-1,
-            enemy_reward=-50,
-            target_reward=50,
+            enemy_reward=-300,
+            target_reward=30,
             seed=303,
         ),
         ExperimentConfig(
-            name="target_heavy_rewards",
-            size=8,
+            name="two_moving_enemies",
+            size=7,
             moving_target=False,
-            episodes=3000,
+            enemy_count=2,
+            moving_enemies=True,
+            episodes=5000,
             max_steps_per_episode=100,
             epsilon=1.0,
-            epsilon_decay=0.995,
+            epsilon_decay=0.997,
             min_epsilon=0.05,
             normal_reward=-1,
-            enemy_reward=-50,
-            target_reward=100,
+            enemy_reward=-300,
+            target_reward=30,
             seed=404,
         ),
         ExperimentConfig(
-            name="low_step_cost_rewards",
-            size=8,
-            moving_target=False,
-            episodes=3000,
+            name="moving_target_and_enemies",
+            size=7,
+            moving_target=True,
+            enemy_count=2,
+            moving_enemies=True,
+            episodes=5000,
             max_steps_per_episode=100,
             epsilon=1.0,
-            epsilon_decay=0.995,
+            epsilon_decay=0.997,
             min_epsilon=0.05,
-            normal_reward=-0.1,
-            enemy_reward=-50,
-            target_reward=50,
+            normal_reward=-1,
+            enemy_reward=-300,
+            target_reward=30,
             seed=505,
         ),
     ]
@@ -124,14 +149,18 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     summary_rows = []
+    evaluation_summary_rows = []
     reward_series = {}
     target_rate_series = {}
     enemy_collision_rate_series = {}
     epsilon_series = {}
 
     for config in configs:
-        results, q_table_size = run_config(config)
+        results, evaluation_results, q_table_size = run_config(config)
         summary_rows.append(summary_row(config, results, q_table_size))
+        evaluation_summary_rows.append(
+            summary_row(config, evaluation_results, q_table_size)
+        )
 
         reward_series[config.name] = rolling_average(
             [result.total_reward for result in results],
@@ -151,6 +180,7 @@ def main() -> None:
         epsilon_series[config.name] = [result.epsilon_end for result in results]
 
     write_summary_csv(summary_rows, OUTPUT_DIR / "experiment_summary.csv")
+    write_summary_csv(evaluation_summary_rows, OUTPUT_DIR / "evaluation_summary.csv")
     plot_curves(
         reward_series,
         OUTPUT_DIR / "reward_curve.png",
