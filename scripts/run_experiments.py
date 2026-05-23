@@ -204,6 +204,18 @@ def main() -> None:
         OUTPUT_DIR / "epsilon_curve.png",
         "Epsilon",
     )
+    plot_curves(
+        {"target_only": reward_series["target_only"]},
+        OUTPUT_DIR / "target_only_reward_curve.png",
+        "Rolling Average Total Reward",
+        start_episode=ROLLING_WINDOW,
+    )
+    plot_curves(
+        {"target_only": target_rate_series["target_only"]},
+        OUTPUT_DIR / "target_only_target_rate_curve.png",
+        "Rolling Target Success Rate",
+        start_episode=ROLLING_WINDOW,
+    )
 
     print(f"Wrote experiment artifacts to {OUTPUT_DIR}")
 
